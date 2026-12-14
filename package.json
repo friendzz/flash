@@ -1,0 +1,33 @@
+{
+  "name": "tem-flash",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host",
+    "certs": "powershell -ExecutionPolicy Bypass -File scripts/lan-certs.ps1",
+    "lan": "npm run build && vite preview",
+    "qr": "node scripts/qr.mjs",
+    "icons": "python scripts/gen-icons.py"
+  },
+  "dependencies": {
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "qrcode": "^1.5.4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

@@ -1,0 +1,24 @@
+/** Notas de versão exibidas em Ajustes → Novidades. Mais recente primeiro. Manter em sincronia com CHANGELOG.md */
+export const RELEASE_NOTES: { version: string; date: string; title: string; items: string[] }[] = [
+  {
+    version: '0.1.0',
+    date: '2026-12-13',
+    title: 'Primeira versão (MVP offline)',
+    items: [
+      'Instalável como app (iPhone, Android e Mac) e funciona 100% offline depois de instalado',
+      'Dados salvos só neste aparelho, sem conta e sem sincronização',
+      'Cadastro de flashes com apelido, cor, ícone, valor e dia da recarga',
+      'Bateria "drink" com o saldo de cada flash em camadas e a linha do saldo ideal de hoje',
+      'Alerta de ritmo: check verde quando está no caminho, alerta vermelho quando está acima do ideal',
+      '"Pra fechar o ciclo": quanto dá pra gastar por dia até a próxima recarga',
+      'Lançamento rápido: teclado numérico, lugar com autocompletar e flash sugerido pelo lugar',
+      'Sugestão do lugar pela localização (quando o GPS está disponível)',
+      'Crédito/bônus que soma ao saldo do ciclo',
+      'Gráfico de ritmo por flash (saldo real × ideal)',
+      'Histórico por dia com filtro por flash; editar e excluir com desfazer',
+      'Cadastro de estabelecimentos pelo nome',
+      'Exportar e importar backup em JSON',
+      'Tema claro, escuro ou do sistema',
+    ],
+  },
+]
