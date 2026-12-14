@@ -10,7 +10,8 @@
     "certs": "powershell -ExecutionPolicy Bypass -File scripts/lan-certs.ps1",
     "lan": "npm run build && vite preview",
     "qr": "node scripts/qr.mjs",
-    "icons": "python scripts/gen-icons.py"
+    "icons": "python scripts/gen-icons.py",
+    "qr:web": "node scripts/qr.mjs https://friendzz.github.io/flash/"
   },
   "dependencies": {
     "lucide-react": "^1.91.0",

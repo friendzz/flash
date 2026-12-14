@@ -14,7 +14,20 @@ npm run dev          # http://localhost:5173  (?fake = dados exemplo, ?fake=gast
 npm run build
 ```
 
-## Instalar nos celulares pela rede Wi-Fi (sem internet)
+## Instalar (jeito fácil): GitHub Pages
+
+**App publicado em: https://friendzz.github.io/flash/** (HTTPS de verdade, sem certificado nenhum)
+
+- **iPhone:** abra no Safari → Compartilhar → **Adicionar à Tela de Início**
+- **Android:** abra no Chrome → botão **Instalar** (ou menu ⋮ → Instalar app)
+- **Mac:** Chrome/Edge → ícone de instalar na barra de endereço; Safari → Arquivo → **Adicionar ao Dock**
+
+`npm run qr:web` abre um QR code desse link. Cada `git push` na `main` publica uma versão nova automaticamente
+(GitHub Actions → `.github/workflows/deploy.yml`). Os apps instalados se atualizam sozinhos na próxima abertura com internet.
+
+> Só o **código** fica público. Os seus gastos ficam salvos apenas no aparelho.
+
+## Instalar pela rede Wi-Fi local (alternativa sem internet)
 
 Pra instalar como app e funcionar offline, o celular exige **HTTPS**. O projeto usa o [mkcert](https://github.com/FiloSottile/mkcert) para criar um certificado local confiável.
 

@@ -7,6 +7,8 @@ import { exec } from 'node:child_process'
 import QRCode from 'qrcode'
 
 const PORT = 4173
+// URL explícita (ex.: npm run qr:web) → um QR só, sem passo de certificado
+const explicit = process.argv[2]
 const https = existsSync('certs/cert.pem')
 const proto = https ? 'https' : 'http'
 
@@ -15,7 +17,7 @@ const ips = Object.values(networkInterfaces())
   .filter((n) => n && n.family === 'IPv4' && !n.internal && /^(192\.168|10\.|172\.(1[6-9]|2\d|3[01]))/.test(n.address))
   .map((n) => n.address)
 
-if (!ips.length) {
+if (!ips.length && !explicit) {
   console.error('Nenhum IP de rede local encontrado. Está conectado no Wi-Fi?')
   process.exit(1)
 }
@@ -25,7 +27,7 @@ const qrCard = async (url, step) => {
   return `<div class="card">${step ? `<div class="step">${step}</div>` : ''}<div class="qr">${svg}</div><div class="url">${url}</div></div>`
 }
 
-const cards = (
+const cards = explicit ? [await qrCard(explicit, 'Abrir e instalar o app')] : (
   await Promise.all(
     ips.map(async (ip) => {
       const base = `${proto}://${ip}:${PORT}`
@@ -37,7 +39,9 @@ const cards = (
   )
 ).flat()
 
-const warn = https
+const warn = explicit
+  ? `<div class="how"><b>iPhone</b> — Safari → Compartilhar → <b>Adicionar à Tela de Início</b>.<br><b>Android</b> — Chrome → botão <b>Instalar</b> (ou menu ⋮ → Instalar app).</div>`
+  : https
   ? `<div class="how">
       <b>iPhone</b> — QR 1 no Safari → permitir download → Ajustes → <b>Perfil Transferido</b> → Instalar →
       Ajustes → Geral → Sobre → <b>Ajustes de Confiança de Certificados</b> → ativar "mkcert".
@@ -62,12 +66,12 @@ const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><tit
   .warn{max-width:520px;margin:24px auto 0;color:#ffd84d;line-height:1.5}
   code{background:#242040;padding:2px 6px;border-radius:6px;color:#f2f0fa}
 </style></head><body><div>
-<h1>⚡ Tem Flash?</h1><p>Aponte a câmera do celular (mesmo Wi-Fi)</p>
+<h1>⚡ Tem Flash?</h1><p>Aponte a câmera do celular${explicit ? "" : " (mesmo Wi-Fi)"}</p>
 <div class="wrap">${cards.join('')}</div>${warn}
 </div></body></html>`
 
 const out = join(tmpdir(), 'tem-flash-qr.html')
 writeFileSync(out, html)
-console.log('QR:', ips.map((ip) => `${proto}://${ip}:${PORT}`).join('  '))
+console.log('QR:', explicit ?? ips.map((ip) => `${proto}://${ip}:${PORT}`).join('  '))
 const opener = process.platform === 'win32' ? `start "" "${out}"` : process.platform === 'darwin' ? `open "${out}"` : `xdg-open "${out}"`
 exec(opener)
