@@ -22,10 +22,35 @@ export function cycleFor(rechargeDay: number, ref = new Date()) {
   return { start, end }
 }
 
+/**
+ * Ciclo do flash levando em conta recarga antecipada ('reset').
+ * O reinício "consome" a recarga normal mais próxima dele:
+ *  - perto da PRÓXIMA recarga (recebeu antes) → o ciclo vai até a recarga seguinte a ela;
+ *  - perto da recarga que já passou (recebeu atrasado) → vai até a próxima normal.
+ * `startAt` é o instante exato (gastos antes do reinício no mesmo dia ficam no ciclo antigo).
+ */
+export function cardCycle(card: Card, txs: Tx[], ref = new Date()) {
+  const normal = cycleFor(card.rechargeDay, ref)
+  let reset: Tx | undefined
+  for (const t of txs) {
+    if (t.kind !== 'reset' || t.cardId !== card.id) continue
+    if (new Date(t.at) > ref) continue
+    if (!reset || t.at > reset.at) reset = t
+  }
+  if (reset) {
+    const r = new Date(reset.at)
+    const around = cycleFor(card.rechargeDay, r)
+    const nearNext = daysBetween(around.start, r) > daysBetween(r, around.end)
+    const end = nearNext ? cycleFor(card.rechargeDay, around.end).end : around.end
+    if (ref < end) return { start: startOfDay(r), startAt: r, end, reset }
+  }
+  return { ...normal, startAt: normal.start, reset: undefined as Tx | undefined }
+}
+
 export type CardStats = ReturnType<typeof cardStats>
 
 export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
-  const { start, end } = cycleFor(card.rechargeDay, ref)
+  const { start, startAt, end, reset } = cardCycle(card, txs, ref)
   const totalDays = daysBetween(start, end)
   const dayIndex = daysBetween(start, ref) + 1 // hoje conta
   const daysLeft = totalDays - dayIndex + 1 // inclui hoje
@@ -33,6 +58,7 @@ export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
   let spent = 0
   let spentToday = 0
   let bonus = 0
+  let adjust = 0
   /** saldo restante no fim de cada dia do ciclo (até hoje) — p/ gráfico de ritmo */
   const spentByDay = new Array<number>(dayIndex).fill(0)
   const bonusByDay = new Array<number>(dayIndex).fill(0)
@@ -41,10 +67,15 @@ export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
   for (const t of txs) {
     if (t.cardId !== card.id) continue
     const at = new Date(t.at).getTime()
-    if (at < start.getTime() || at >= end.getTime()) continue
+    if (t.kind === 'reset' || at < startAt.getTime() || at >= end.getTime()) continue
     const di = Math.min(dayIndex - 1, Math.max(0, daysBetween(start, new Date(t.at))))
     if (t.kind === 'credit') {
       bonus += t.amount
+      bonusByDay[di] += t.amount
+      continue
+    }
+    if (t.kind === 'adjust') {
+      adjust += t.amount
       bonusByDay[di] += t.amount
       continue
     }
@@ -53,8 +84,10 @@ export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
     if (at >= todayStart) spentToday += t.amount
   }
 
-  /** orçamento do ciclo = valor da recarga + bônus recebidos no ciclo */
-  const budget = card.amount + bonus
+  /** saldo normal = recarga fixa ; flexível = bônus + ajustes deste ciclo (pode ser negativo) */
+  const normalAmount = card.amount
+  const flex = bonus + adjust
+  const budget = Math.max(0, normalAmount + flex)
   const dailyIdeal = budget / totalDays
   const idealSoFar = dailyIdeal * dayIndex
   /** >0 = gastou acima do ideal ; <0 = abaixo */
@@ -82,7 +115,11 @@ export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
     dayIndex,
     daysLeft,
     budget,
+    normalAmount,
+    flex,
     bonus,
+    adjust,
+    reset,
     spent,
     spentToday,
     dailyIdeal,

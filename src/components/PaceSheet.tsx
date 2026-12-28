@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Pencil, Plus } from 'lucide-react'
+import { ChevronDown, Ellipsis, Pencil, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useStore } from '../store'
 import { cardStats } from '../lib/cycle'
 import { money } from '../lib/format'
@@ -16,12 +16,17 @@ export function PaceSheet({
   onClose,
   onAddCredit,
   onEditCard,
+  onAdjust,
+  onReset,
 }: {
   cardId: string
   onClose: () => void
   onAddCredit: () => void
   onEditCard: () => void
+  onAdjust: () => void
+  onReset: () => void
 }) {
+  const [more, setMore] = useState(false)
   const card = useStore((st) => st.cards.find((c) => c.id === cardId))
   const txs = useStore((st) => st.txs)
   const s = useMemo(() => (card ? cardStats(card, txs) : null), [card, txs])
@@ -68,8 +73,13 @@ export function PaceSheet({
         </div>
         <dl className="tabular grid flex-1 gap-2 text-sm">
           <Row k="Saldo" v={money(s.remaining)} strong />
-          <Row k="Orçamento do ciclo" v={money(s.budget)} />
-          {s.bonus > 0 && <Row k="Bônus no ciclo" v={`+${money(s.bonus)}`} />}
+          <Row k="Saldo normal" v={money(s.normalAmount)} />
+          {s.flex !== 0 && (
+            <>
+              <Row k="Saldo flexível" v={`${s.flex > 0 ? '+' : '−'}${money(Math.abs(s.flex))}`} flex />
+              <Row k="Orçamento do ciclo" v={money(s.budget)} />
+            </>
+          )}
           <Row k="Gasto até agora" v={money(s.spent)} />
           <Row k="Saldo ideal hoje" v={money(s.budget - s.idealSoFar)} />
           <Row k="Média ideal" v={`${money(s.dailyIdeal)}/dia`} />
@@ -120,9 +130,11 @@ export function PaceSheet({
             </g>
           )}
           {/* eixos x */}
-          <text x={PAD.l} y={HH - 6} fontSize="11" fill="var(--muted)">{fmtDay(s.start)}</text>
+          {x(last) - x(0) > 70 && <text x={PAD.l} y={HH - 6} fontSize="11" fill="var(--muted)">{fmtDay(s.start)}</text>}
           <text x={x(last)} y={HH - 6} fontSize="11" fill="var(--fg)" fontWeight="700" textAnchor="middle">hoje</text>
-          <text x={W - PAD.r} y={HH - 6} fontSize="11" fill="var(--muted)" textAnchor="end">{fmtDay(s.end)}</text>
+          {x(s.totalDays) - x(last) > 70 && (
+            <text x={W - PAD.r} y={HH - 6} fontSize="11" fill="var(--muted)" textAnchor="end">{fmtDay(s.end)}</text>
+          )}
           {/* rótulo direto do ideal */}
           <text x={x(s.totalDays * 0.82)} y={y(idealAt(s.totalDays * 0.82)) - 8} fontSize="11" fill="var(--muted)" textAnchor="middle">ideal</text>
         </svg>
@@ -142,23 +154,53 @@ export function PaceSheet({
         )}
       </div>
 
+      {s.reset && (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+          <RotateCcw size={13} /> Ciclo reiniciado em {fmtDay(s.start)} (recarga antecipada)
+        </p>
+      )}
+
       <div className="mt-5 mb-2 grid grid-cols-2 gap-2">
         <button onClick={onAddCredit} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-ok-soft font-bold text-ok">
           <Plus size={18} /> Crédito / bônus
         </button>
-        <button onClick={onEditCard} className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-2 font-bold">
-          <Pencil size={16} /> Editar flash
+        <button
+          onClick={() => setMore((m) => !m)}
+          aria-expanded={more}
+          className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-2 font-bold"
+        >
+          <Ellipsis size={18} /> Opções
+          <ChevronDown size={16} className={`transition ${more ? 'rotate-180' : ''}`} />
         </button>
       </div>
+      {more && (
+        <div className="anim-fade mb-2 divide-y divide-line overflow-hidden rounded-2xl bg-surface-2">
+          <Opt icon={<SlidersHorizontal size={18} />} title="Ajustar saldo do mês" sub="Mexer no saldo / transferir entre flashes" onClick={onAdjust} />
+          <Opt icon={<RotateCcw size={18} />} title="Reiniciar ciclo" sub="Recebi antes do dia combinado" onClick={onReset} />
+          <Opt icon={<Pencil size={17} />} title="Editar flash" sub="Nome, cor, valor, dia da recarga" onClick={onEditCard} />
+        </div>
+      )}
     </Sheet>
   )
 }
 
-function Row({ k, v, strong, bad }: { k: string; v: string; strong?: boolean; bad?: boolean }) {
+function Opt({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex w-full items-center gap-3 px-3 py-3 text-left active:bg-line">
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface text-brand">{icon}</span>
+      <span className="min-w-0">
+        <span className="block font-bold">{title}</span>
+        <span className="block text-xs text-muted">{sub}</span>
+      </span>
+    </button>
+  )
+}
+
+function Row({ k, v, strong, bad, flex }: { k: string; v: string; strong?: boolean; bad?: boolean; flex?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
       <dt className="text-muted">{k}</dt>
-      <dd className={`${strong ? 'text-lg font-extrabold' : 'font-semibold'} ${bad ? 'text-bad' : ''}`}>{v}</dd>
+      <dd className={`${strong ? 'text-lg font-extrabold' : 'font-semibold'} ${bad ? 'text-bad' : ''} ${flex ? 'text-brand' : ''}`}>{v}</dd>
     </div>
   )
 }

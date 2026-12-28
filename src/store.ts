@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Card, Coords, Place, Theme, Tx } from './lib/types'
+import type { Card, Coords, Place, Theme, Tx, TxKind } from './lib/types'
 import { norm, uid } from './lib/format'
 import { makeFakeData, type FakeProfile } from './lib/seed'
 
@@ -10,7 +10,7 @@ import { makeFakeData, type FakeProfile } from './lib/seed'
  */
 
 export type TxInput = {
-  kind?: 'credit'
+  kind?: TxKind
   cardId: string
   amount: number
   placeName: string
@@ -34,6 +34,9 @@ type State = {
   updateTx: (id: string, input: TxInput) => void
   removeTx: (id: string) => Tx | undefined
   restoreTx: (tx: Tx) => void
+  /** lança vários de uma vez (ajuste de saldo, reinício de ciclo) */
+  addTxs: (inputs: TxInput[]) => Tx[]
+  removeTxs: (ids: string[]) => void
 
   addPlace: (name: string) => boolean
   renamePlace: (id: string, name: string) => void
@@ -50,8 +53,8 @@ type State = {
 /** acha (ou cria) o lugar pelo nome e atualiza estatísticas de uso */
 function resolvePlace(places: Place[], input: TxInput, countUse: boolean) {
   const name = input.placeName.trim()
-  // crédito (bônus) não é lugar de compra
-  if (!name || input.kind === 'credit') return { places, placeId: undefined as string | undefined }
+  // crédito/ajuste/reinício não são lugar de compra
+  if (!name || input.kind) return { places, placeId: undefined as string | undefined }
   let p = places.find((x) => norm(x.name) === norm(name))
   const next = [...places]
   if (!p) {
@@ -123,6 +126,20 @@ export const useStore = create<State>()(
         return tx
       },
       restoreTx: (tx) => set((s) => ({ txs: [tx, ...s.txs].sort((a, b) => b.at.localeCompare(a.at)) })),
+
+      addTxs: (inputs) => {
+        const made: Tx[] = inputs.map((i) => ({
+          id: uid(),
+          ...(i.kind ? { kind: i.kind } : {}),
+          cardId: i.cardId,
+          amount: i.amount,
+          placeName: i.placeName.trim(),
+          at: i.at,
+        }))
+        set((s) => ({ txs: [...made, ...s.txs].sort((a, b) => b.at.localeCompare(a.at)) }))
+        return made
+      },
+      removeTxs: (ids) => set((s) => ({ txs: s.txs.filter((t) => !ids.includes(t.id)) })),
 
       addPlace: (name) => {
         const n = name.trim()

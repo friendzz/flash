@@ -9,6 +9,10 @@ import { Settings } from './screens/Settings'
 import { AddSheet } from './components/AddSheet'
 import { CardEditor } from './components/CardEditor'
 import { PaceSheet } from './components/PaceSheet'
+import { AdjustSheet } from './components/AdjustSheet'
+import { ResetSheet } from './components/ResetSheet'
+import { Sheet } from './components/Sheet'
+import { TxRow } from './components/TxRow'
 
 type Tab = 'home' | 'history' | 'settings'
 type Toast = { msg: string; undo?: () => void; key: number }
@@ -33,6 +37,7 @@ export default function App() {
   const cards = useStore((s) => s.cards)
   const restoreTx = useStore((s) => s.restoreTx)
   const removeTx = useStore((s) => s.removeTx)
+  const removeTxs = useStore((s) => s.removeTxs)
 
   const [tab, setTab] = useState<Tab>(() => {
     const t = new URLSearchParams(location.search).get('tab')
@@ -41,6 +46,9 @@ export default function App() {
   const [sheet, setSheet] = useState<null | { tx?: Tx; place?: string; cardId?: string; kind?: 'credit'; key: number }>(null)
   const [pace, setPace] = useState<null | { cardId: string; key: number }>(null)
   const [cardSheet, setCardSheet] = useState<null | { card?: Card; key: number }>(null)
+  const [tool, setTool] = useState<null | { kind: 'adjust' | 'reset'; cardId?: string; key: number }>(null)
+  /** ajuste/reinício não se editam: só excluir */
+  const [special, setSpecial] = useState<Tx | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const timer = useRef<number>(undefined)
 
@@ -76,10 +84,21 @@ export default function App() {
       history.replaceState(null, '', location.pathname)
       setPace({ cardId: cards[0].id, key: Date.now() })
     }
+    const t = qs.get('tool')
+    if ((t === 'adjust' || t === 'reset') && cards[0]) {
+      history.replaceState(null, '', location.pathname)
+      setTool({ kind: t, cardId: cards[0].id, key: Date.now() })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const editTx = (tx: Tx) => setSheet({ tx, key: Date.now() })
+  const editTx = (tx: Tx) =>
+    tx.kind === 'adjust' || tx.kind === 'reset' ? setSpecial(tx) : setSheet({ tx, key: Date.now() })
+  const openTool = (kind: 'adjust' | 'reset') => {
+    setTool({ kind, cardId: pace?.cardId, key: Date.now() })
+    setPace(null)
+  }
+  const undoMany = (made: Tx[]) => () => removeTxs(made.map((t) => t.id))
   const editCard = (card?: Card) => setCardSheet({ card, key: Date.now() })
 
   return (
@@ -178,7 +197,51 @@ export default function App() {
             setPace(null)
             if (c) editCard(c)
           }}
+          onAdjust={() => openTool('adjust')}
+          onReset={() => openTool('reset')}
         />
+      )}
+      {tool?.kind === 'adjust' && (
+        <AdjustSheet
+          key={tool.key}
+          focusCardId={tool.cardId}
+          onClose={() => setTool(null)}
+          onSaved={(made) => {
+            setTool(null)
+            showToast('Saldo ajustado (flexível)', undoMany(made))
+          }}
+        />
+      )}
+      {tool?.kind === 'reset' && (
+        <ResetSheet
+          key={tool.key}
+          focusCardId={tool.cardId}
+          onClose={() => setTool(null)}
+          onSaved={(made) => {
+            setTool(null)
+            showToast(made.length > 1 ? 'Ciclos reiniciados' : 'Ciclo reiniciado', undoMany(made))
+          }}
+        />
+      )}
+      {special && (
+        <Sheet title={special.kind === 'reset' ? 'Reinício de ciclo' : 'Ajuste de saldo'} onClose={() => setSpecial(null)}>
+          <TxRow tx={special} card={cards.find((c) => c.id === special.cardId)} />
+          <p className="mt-2 text-sm text-muted">
+            {special.kind === 'reset'
+              ? 'Excluir volta o ciclo para as datas normais de recarga.'
+              : 'Excluir desfaz esse ajuste no saldo flexível.'}
+          </p>
+          <button
+            onClick={() => {
+              const t = removeTx(special.id)
+              setSpecial(null)
+              if (t) showToast('Excluído', () => restoreTx(t))
+            }}
+            className="mt-4 mb-2 h-12 w-full rounded-2xl bg-bad-soft font-bold text-bad"
+          >
+            Excluir
+          </button>
+        </Sheet>
       )}
       {cardSheet && <CardEditor key={cardSheet.key} card={cardSheet.card} onClose={() => setCardSheet(null)} />}
     </div>

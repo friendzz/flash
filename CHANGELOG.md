@@ -2,6 +2,18 @@
 
 Histórico de mudanças do app **Tem Flash?** · formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.0] - 2026-12-28
+
+Saldo flexível e recarga antecipada.
+
+### Adicionado
+- Botão "Opções" no detalhe do flash (ajustar saldo, reiniciar ciclo, editar flash)
+- Reiniciar ciclo (recarga antecipada): recomeça o ciclo agora com o valor normal; a recarga do dia combinado conta como recebida
+- Ajustar saldo do mês: diferença lançada como saldo flexível do ciclo (positivo ou negativo)
+- Transferência entre flashes (um desce, o outro sobe no mesmo valor)
+- Saldo normal × flexível no painel, na lista de flashes e no detalhe
+- Histórico mostra ajustes e reinícios (tocar para excluir)
+
 ## [0.1.0] - 2026-12-13
 
 Primeira versão (MVP offline).

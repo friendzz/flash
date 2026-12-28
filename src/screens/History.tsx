@@ -18,7 +18,7 @@ export function History({ onEditTx }: { onEditTx: (tx: Tx) => void }) {
       const key = d.toDateString()
       let g = map.get(key)
       if (!g) map.set(key, (g = { date: d, total: 0, items: [] }))
-      if (t.kind !== 'credit') g.total += t.amount
+      if (!t.kind) g.total += t.amount
       g.items.push(t)
     }
     return [...map.values()]

@@ -21,11 +21,18 @@ export type Place = {
   lastUsedAt?: string
 }
 
+/**
+ * ausente = gasto
+ * 'credit' = entrada extra (bônus) que soma ao saldo do ciclo (flexível)
+ * 'adjust' = ajuste manual do saldo no ciclo, positivo ou negativo (flexível)
+ * 'reset'  = recarga antecipada: o ciclo recomeça nesse momento com o valor normal
+ */
+export type TxKind = 'credit' | 'adjust' | 'reset'
+
 export type Tx = {
   id: string
   cardId: string
-  /** 'credit' = entrada extra (bônus) que soma ao saldo do ciclo; ausente = gasto */
-  kind?: 'credit'
+  kind?: TxKind
   amount: number
   placeId?: string
   placeName: string
