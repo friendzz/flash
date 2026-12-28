@@ -49,6 +49,11 @@ export function cardCycle(card: Card, txs: Tx[], ref = new Date()) {
 
 export type CardStats = ReturnType<typeof cardStats>
 
+/** saldo que sobrou imediatamente antes de um instante (nunca negativo: o cartão não fica devendo) */
+function leftoverBefore(card: Card, txs: Tx[], at: Date): number {
+  return Math.max(0, cardStats(card, txs, new Date(at.getTime() - 1)).remaining)
+}
+
 export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
   const { start, startAt, end, reset } = cardCycle(card, txs, ref)
   const totalDays = daysBetween(start, end)
@@ -67,7 +72,7 @@ export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
   for (const t of txs) {
     if (t.cardId !== card.id) continue
     const at = new Date(t.at).getTime()
-    if (t.kind === 'reset' || at < startAt.getTime() || at >= end.getTime()) continue
+    if (t.kind === 'reset' || at < startAt.getTime() || at >= end.getTime() || at > ref.getTime()) continue
     const di = Math.min(dayIndex - 1, Math.max(0, daysBetween(start, new Date(t.at))))
     if (t.kind === 'credit') {
       bonus += t.amount
@@ -87,7 +92,9 @@ export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
   /** saldo normal = recarga fixa ; flexível = bônus + ajustes deste ciclo (pode ser negativo) */
   const normalAmount = card.amount
   const flex = bonus + adjust
-  const budget = Math.max(0, normalAmount + flex)
+  /** recarga antecipada: o que sobrou do ciclo anterior continua no saldo */
+  const carry = reset ? leftoverBefore(card, txs, startAt) : 0
+  const budget = Math.max(0, normalAmount + carry + flex)
   const dailyIdeal = budget / totalDays
   const idealSoFar = dailyIdeal * dayIndex
   /** >0 = gastou acima do ideal ; <0 = abaixo */
@@ -101,7 +108,7 @@ export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
   const onTrack = diff <= 0.5 // tolerância de meio centavo
 
   // série: saldo no início do ciclo (ponto 0) e ao fim de cada dia até hoje
-  let bal = card.amount + bonusByDay[0]
+  let bal = card.amount + carry + bonusByDay[0]
   const series: number[] = [bal]
   for (let i = 0; i < dayIndex; i++) {
     bal += (i > 0 ? bonusByDay[i] : 0) - spentByDay[i]
@@ -116,6 +123,7 @@ export function cardStats(card: Card, txs: Tx[], ref = new Date()) {
     daysLeft,
     budget,
     normalAmount,
+    carry,
     flex,
     bonus,
     adjust,

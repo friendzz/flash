@@ -74,12 +74,9 @@ export function PaceSheet({
         <dl className="tabular grid flex-1 gap-2 text-sm">
           <Row k="Saldo" v={money(s.remaining)} strong />
           <Row k="Saldo normal" v={money(s.normalAmount)} />
-          {s.flex !== 0 && (
-            <>
-              <Row k="Saldo flexível" v={`${s.flex > 0 ? '+' : '−'}${money(Math.abs(s.flex))}`} flex />
-              <Row k="Orçamento do ciclo" v={money(s.budget)} />
-            </>
-          )}
+          {s.carry > 0 && <Row k="Sobra do ciclo anterior" v={`+${money(s.carry)}`} />}
+          {s.flex !== 0 && <Row k="Saldo flexível" v={`${s.flex > 0 ? '+' : '−'}${money(Math.abs(s.flex))}`} flex />}
+          {(s.flex !== 0 || s.carry > 0) && <Row k="Orçamento do ciclo" v={money(s.budget)} />}
           <Row k="Gasto até agora" v={money(s.spent)} />
           <Row k="Saldo ideal hoje" v={money(s.budget - s.idealSoFar)} />
           <Row k="Média ideal" v={`${money(s.dailyIdeal)}/dia`} />

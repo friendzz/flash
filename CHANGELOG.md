@@ -2,6 +2,12 @@
 
 Histórico de mudanças do app **Tem Flash?** · formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.2.1] - 2026-12-28
+
+### Corrigido
+- Reiniciar ciclo descartava o saldo restante; agora a sobra continua e a recarga soma por cima (reinícios já feitos são recalculados automaticamente)
+- Cálculo de saldo num instante ignora lançamentos posteriores a ele
+
 ## [0.2.0] - 2026-12-28
 
 Saldo flexível e recarga antecipada.

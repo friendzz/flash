@@ -36,7 +36,8 @@ export function ResetSheet({ focusCardId, onClose, onSaved }: {
     [cards, txs, now],
   )
 
-  const total = cards.filter((c) => sel.includes(c.id)).reduce((a, c) => a + c.amount, 0)
+  const left = (id: string) => Math.max(0, preview[id].cur.remaining)
+  const total = cards.filter((c) => sel.includes(c.id)).reduce((a, c) => a + c.amount + left(c.id), 0)
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
   const ordered = [...cards].sort((a, b) => Number(b.id === focusCardId) - Number(a.id === focusCardId))
 
@@ -67,8 +68,8 @@ export function ResetSheet({ focusCardId, onClose, onSaved }: {
       }
     >
       <p className="mb-3 text-sm text-muted">
-        Recebeu antes do dia combinado? O ciclo recomeça <b className="text-fg">agora</b> com o valor normal cheio. Os
-        gastos de antes ficam no ciclo anterior.
+        Recebeu antes do dia combinado? O ciclo recomeça <b className="text-fg">agora</b>: o que sobrou continua e o valor
+        da recarga entra por cima. Os gastos de antes ficam no ciclo anterior.
       </p>
 
       <div className="space-y-2">
@@ -90,7 +91,7 @@ export function ResetSheet({ focusCardId, onClose, onSaved }: {
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">{c.name}</span>
                 <span className="tabular block text-xs text-muted">
-                  {money(cur.remaining)} → <b className="text-fg">{money(c.amount)}</b> · até {fmt(next.end)}
+                  {money(Math.max(0, cur.remaining))} + {money(c.amount)} → <b className="text-fg">{money(Math.max(0, cur.remaining) + c.amount)}</b> · até {fmt(next.end)}
                 </span>
               </span>
               <span
@@ -103,9 +104,7 @@ export function ResetSheet({ focusCardId, onClose, onSaved }: {
         })}
       </div>
 
-      <p className="mt-3 mb-1 text-xs text-muted">
-        O que sobrou do ciclo anterior não entra. Se o seu flash acumulou saldo, use “Ajustar saldo do mês” depois.
-      </p>
+
     </Sheet>
   )
 }

@@ -1,6 +1,16 @@
 /** Notas de versão exibidas em Ajustes → Novidades. Mais recente primeiro. Manter em sincronia com CHANGELOG.md */
 export const RELEASE_NOTES: { version: string; date: string; title: string; items: string[] }[] = [
   {
+    version: '0.2.1',
+    date: '2026-12-28',
+    title: 'Correção: sobra no reinício',
+    items: [
+      'Reiniciar ciclo agora mantém o saldo que sobrou e soma a recarga por cima',
+      'Reinícios já feitos são corrigidos automaticamente',
+      'A sobra aparece como "Sobra do ciclo anterior" no detalhe do flash e no painel',
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-12-28',
     title: 'Saldo flexível e recarga antecipada',

@@ -15,6 +15,7 @@ export function Dashboard({ items, onCardClick }: { items: Item[]; onCardClick: 
   const remaining = sum((s) => s.remaining)
   const normal = sum((s) => s.normalAmount)
   const flex = sum((s) => s.flex)
+  const carry = sum((s) => s.carry)
   const ok = diff <= 0.5
   const perDay = sum((s) => Math.max(0, s.newDaily))
   const dailyIdeal = sum((s) => s.dailyIdeal)
@@ -29,13 +30,18 @@ export function Dashboard({ items, onCardClick }: { items: Item[]; onCardClick: 
           <div className="tabular text-xs text-muted">
             de {money(budget)} · {budget > 0 ? Math.round((remaining / budget) * 100) : 0}% restante
           </div>
-          {flex !== 0 && (
+          {(flex !== 0 || carry > 0) && (
             <div className="tabular mt-1 flex flex-wrap items-center gap-1.5 text-xs">
               <span className="rounded-full bg-surface-2 px-2 py-0.5 font-semibold text-muted">normal {money(normal)}</span>
-              <span className="rounded-full bg-brand/10 px-2 py-0.5 font-bold text-brand">
-                flexível {flex > 0 ? '+' : '−'}
-                {money(Math.abs(flex))}
-              </span>
+              {carry > 0 && (
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 font-semibold text-muted">sobra +{money(carry)}</span>
+              )}
+              {flex !== 0 && (
+                <span className="rounded-full bg-brand/10 px-2 py-0.5 font-bold text-brand">
+                  flexível {flex > 0 ? '+' : '−'}
+                  {money(Math.abs(flex))}
+                </span>
+              )}
             </div>
           )}
         </div>
